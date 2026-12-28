@@ -24,6 +24,8 @@ const TOOL = require('./tool.js');
     await shot('start', false);
     await page.click('#example');
     await shot('example');
+    await page.click('#sketchToggle'); await page.click('#molExample'); await page.waitForSelector('#predH tr'); await page.click('#putH'); await page.waitForTimeout(900);
+    await shot('sketch');
     await page.click('#help');
     await shot('help', false);
     await context.close();

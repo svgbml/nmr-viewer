@@ -1,3 +1,3 @@
-- Eerste versie: ruwe NMR-metingen van Bruker, JEOL en Varian en JCAMP-DX-bestanden openen.
-- Automatische fase en basislijn, pieken, integralen en koppelingen, met de hand te verbeteren.
-- Figuur als PNG of SVG, met onderschrift en tekstregel voor je verslag.
+- Nieuw: teken een structuur (of open een .mol-bestand) en zie het voorspelde ¹H- en ¹³C-spectrum, ook onder je eigen meting.
+- Bij elke voorspelde shift staat hoeveel hij ernaast kan zitten.
+- Het programma is nu open source (MIT-licentie). De tabel met shifts komt uit nmrshiftdb2 en houdt de licentie van nmrshiftdb2.

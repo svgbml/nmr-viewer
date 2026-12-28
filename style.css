@@ -69,10 +69,20 @@ th { text-align: left; font-size: .88rem; color: var(--dim); font-weight: 600; }
 tr.other td { color: var(--dim); }
 .nocount .countCol { display: none; }
 .texts { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; } .texts p { margin: 0 0 .6rem; overflow-wrap: anywhere; user-select: text; }
+#sketch { padding: 1rem 1.2rem 0; } #sketch > .bar { justify-content: space-between; } #sketch .bar { margin-bottom: .6rem; } #sketch h2 { margin: 0; font-size: 1.35rem; }
+#desk { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 1.2rem; align-items: start; } #desk > div { background: var(--card); border-top: 3px solid var(--line); padding: .7rem .9rem .9rem; min-width: 0; }
+#board { display: block; width: 100%; aspect-ratio: 12 / 7.6; background: var(--field); border: 1px solid var(--line); touch-action: none; user-select: none; cursor: crosshair; }
+#board line { stroke: currentColor; stroke-width: .05; stroke-linecap: round; } #board .ghost { stroke: var(--act); stroke-dasharray: .1 .1; } #board text { font: .48px Arial, Helvetica, sans-serif; } #board .sub { font-size: .33px; } #board .number { font-size: .27px; fill: var(--dim); }
+#board [data-el="N"] { fill: light-dark(#2b50c8, #8fb0ff); } #board [data-el="O"] { fill: light-dark(#c8201c, #ff8a80); } #board [data-el="S"] { fill: light-dark(#8a6d00, #e6c84f); } #board :is([data-el="F"], [data-el="Cl"]) { fill: light-dark(#2a7d3a, #7fd694); } #board :is([data-el="Br"], [data-el="P"]) { fill: light-dark(#8c3a16, #f0a46a); } #board [data-el="I"] { fill: light-dark(#6a2a8c, #cf9af0); }
+#board .mark { fill: var(--north); opacity: .35; } #board .wrong { fill: none; stroke: #d0342b; stroke-width: .07; }
+#boardTools { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .6rem; } #boardTools button { min-width: 34px; padding: .2rem .4rem; } #boardTools button[aria-pressed="true"] { background: var(--act); border-color: var(--act); color: #fff; } #boardTools [data-tool="benzene"] { margin-left: .6rem; } #boardTools [data-tool="plus"] { margin-left: .6rem; }
+#boardHint { min-height: 3em; margin: .4rem 0 .5rem; font-size: .92rem; } #boardNotes { margin: 0; padding: 0 0 0 1.1rem; } #predicted .mini { min-width: 38px; padding: 0 .5rem; } #predicted tr.weak td { color: var(--dim); font-style: italic; } #molName { width: 11rem; } #predMHz { width: 5rem; }
+.file { background: var(--field); border-color: var(--line); } .file > span { color: var(--ink); } .file:hover { background: var(--field); border-color: var(--dim); } .file:focus-within { outline-color: var(--focus); }
 #hint { position: fixed; inset: 0; display: grid; place-items: center; font-size: 1.6rem; background: #1f4e8ce6; color: #fff; z-index: 5; }
 dialog { max-width: 640px; width: calc(100% - 2rem); border: 0; border-top: 8px solid var(--north); background: var(--card); color: var(--ink); padding: 1.2rem 1.4rem; } dialog::backdrop { background: #000a; } dialog a { color: inherit; overflow-wrap: anywhere; } dialog form { margin-top: 1rem; }
 @media (max-width: 900px) {
   #work { grid-template-columns: minmax(0, 1fr); padding: .8rem; } #bench { order: -1; } .texts { grid-template-columns: 1fr; }
+  #desk { grid-template-columns: minmax(0, 1fr); } #sketch { padding: .8rem .8rem 0; }
   header { grid-template-columns: 1fr; } header > div { padding: .6rem .8rem; } .south { justify-content: flex-start; } #start h2 { font-size: 1.5rem; } #decay { height: 120px; }
 }
 @media (prefers-reduced-motion: no-preference) { #decay path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s ease-out forwards; } @keyframes draw { to { stroke-dashoffset: 0; } } }
