@@ -4,6 +4,6 @@
   "dark": true,
   "shots": [
     { "name": "overview", "alt": "Het verzonnen voorbeeld: een ¹H-spectrum met shifts, integralen en de tekstregel voor een verslag", "steps": [{ "click": "#example" }] },
-    { "name": "structure", "alt": "Het tekenbord met benzocaïne, de voorspelde signalen en het voorspelde spectrum onder het verzonnen voorbeeld", "steps": [{ "click": "#example" }, { "click": "#sketchToggle" }, { "click": "#molExample" }, { "click": "#putH" }] }
+    { "name": "structure", "alt": "Het tekenbord met benzocaïne en de voorspelde signalen met hun marge", "steps": [{ "click": "#sketchToggle" }, { "click": "#molExample" }] }
   ]
 }
