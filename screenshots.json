@@ -1,0 +1,8 @@
+{
+  "build": "node build.js",
+  "page": "dist/Nmr-Viewer.html",
+  "dark": true,
+  "shots": [
+    { "name": "overview", "alt": "Het verzonnen voorbeeld: een ¹H-spectrum met shifts, integralen en de tekstregel voor een verslag", "steps": [{ "click": "#example" }] }
+  ]
+}

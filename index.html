@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP -->
+<title>NMR-viewer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="north"><h1 data-t="app"></h1>
+    <label class="open"><span data-t="openFolder"></span><input type="file" id="folder" webkitdirectory multiple></label>
+    <label class="open"><span data-t="openFiles"></span><input type="file" id="files" multiple></label>
+  </div>
+  <div class="south">
+    <label class="theme"><span class="sr" data-t="theme"></span><select id="theme"></select></label>
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<p id="status" role="status"></p>
+<main>
+  <section id="start">
+    <svg id="decay" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true"><path id="decayLine"/></svg>
+    <h2 data-t="startTitle"></h2>
+    <p data-t="startText"></p>
+    <div class="row"><button type="button" id="example" class="act" data-t="example"></button><button type="button" id="example2" data-t="example2"></button><span class="dim" data-t="privacy"></span></div>
+    <h3 data-t="filesTitle"></h3><ul id="kinds"></ul>
+  </section>
+  <section id="work" hidden>
+    <form id="settings">
+      <fieldset><legend data-t="spectra"></legend><ul id="list"></ul></fieldset>
+      <fieldset><legend data-t="source"></legend>
+        <canvas id="fid" width="560" height="120" role="img"></canvas>
+        <label id="sourceBox"><span class="sr" data-t="source"></span><select id="source"></select></label>
+        <div class="two" id="fidBox"><label><span data-t="lb"></span><input id="lb" type="text" inputmode="decimal"></label><label class="check"><input id="mirror" type="checkbox"><span data-t="mirror"></span></label></div>
+        <div class="two" id="mhzBox"><label><span data-t="mhz"></span><input id="mhz" type="text" inputmode="decimal"></label><label><span data-t="nucleus"></span><select id="nucleus"></select></label></div>
+      </fieldset>
+      <fieldset><legend data-t="phaseTitle"></legend>
+        <div id="phaseBox">
+          <label class="slide"><span data-t="p0"></span><input id="p0" type="range" min="-180" max="180" step="0.5"><output id="p0Out"></output></label>
+          <label class="slide"><span data-t="p1"></span><input id="p1" type="range" min="-1000" max="1000" step="1"><output id="p1Out"></output></label>
+          <button type="button" id="phaseAuto" data-t="phaseAuto"></button>
+        </div>
+        <p id="phaseNone" class="dim" data-t="phaseNone"></p>
+        <label class="check"><input id="base" type="checkbox"><span data-t="base"></span></label>
+      </fieldset>
+      <fieldset><legend data-t="refTitle"></legend>
+        <label><span data-t="solvent"></span><select id="solvent"></select></label>
+        <div class="two"><label><span data-t="refAt"></span><input id="refAt" type="text" inputmode="decimal"></label><label><span data-t="refTo"></span><input id="refTo" type="text" inputmode="decimal"></label></div>
+        <div class="row"><button type="button" id="refSet" data-t="refSet"></button><button type="button" id="refReset" data-t="refReset"></button></div>
+        <p id="refNow" class="dim"></p>
+      </fieldset>
+      <fieldset><legend data-t="peaksTitle"></legend>
+        <label class="slide"><span data-t="least"></span><input id="least" type="range" min="0" max="100" step="1"><output id="leastOut"></output></label>
+        <div class="two">
+          <label class="check"><input id="labels" type="checkbox"><span data-t="labels"></span></label>
+          <label class="check"><input id="integrals" type="checkbox"><span data-t="integrals"></span></label>
+          <label class="check"><input id="negative" type="checkbox"><span data-t="negative"></span></label>
+          <label class="check"><input id="curves" type="checkbox"><span data-t="curves"></span></label>
+          <label class="check"><input id="names" type="checkbox"><span data-t="names"></span></label>
+          <label><span data-t="digits"></span><select id="digits"><option>1</option><option>2</option><option>3</option></select></label>
+        </div>
+      </fieldset>
+      <fieldset><legend data-t="figTitle"></legend>
+        <label><span data-t="size"></span><select id="size"></select></label>
+        <div class="two">
+          <label><span data-t="width"></span><input id="w" type="text" inputmode="decimal" min="40" max="400"></label>
+          <label><span data-t="height"></span><input id="h" type="text" inputmode="decimal" min="35" max="400"></label>
+          <label><span data-t="font"></span><input id="font" type="text" inputmode="decimal" min="5" max="32"></label>
+          <label><span data-t="line"></span><input id="line" type="text" inputmode="decimal" min="0.3" max="4"></label>
+          <label><span data-t="dpi"></span><select id="dpi"><option>150</option><option>300</option><option>600</option></select></label>
+        </div>
+      </fieldset>
+    </form>
+    <div id="bench">
+      <ul id="notes"></ul>
+      <div class="bar">
+        <div id="tools" role="group" data-label="tool"></div>
+        <label class="slide"><span data-t="zoom"></span><input id="zoom" type="range" min="0" max="100" step="1"><output id="zoomOut"></output></label>
+        <label class="short"><span data-t="from"></span><input id="from" type="text" inputmode="decimal"></label>
+        <label class="short"><span data-t="to"></span><input id="to" type="text" inputmode="decimal"></label>
+        <button type="button" id="whole" data-t="whole"></button>
+      </div>
+      <p id="hintTool" class="dim"></p>
+      <div id="paper"><div id="sheet" role="img" data-label="sheet"></div><div id="band" hidden></div></div>
+      <div class="bar">
+        <button type="button" id="png" class="act" data-t="png"></button><button type="button" id="svg" data-t="svg"></button><button type="button" id="copy" data-t="copy"></button><button type="button" id="saveSpectrum" data-t="saveSpectrum"></button>
+        <span id="done" role="status"></span>
+      </div>
+      <div id="signalBox">
+        <h2 data-t="table"></h2>
+        <div class="scroll"><table>
+          <thead><tr><th class="n" data-t="col_ppm"></th><th class="n" data-t="col_range"></th><th data-t="col_H" class="countCol"></th><th data-t="col_mult" class="countCol"></th><th class="n countCol" data-t="col_J"></th><th data-t="col_label"></th><th data-t="col_kind"></th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="bar">
+          <label class="short"><span data-t="addFrom"></span><input id="addFrom" type="text" inputmode="decimal"></label><label class="short"><span data-t="addTo"></span><input id="addTo" type="text" inputmode="decimal"></label>
+          <button type="button" id="addSignal" data-t="addSignal"></button><button type="button" id="reset" data-t="reset"></button><button type="button" id="saveTable" data-t="saveTable"></button>
+        </div>
+      </div>
+      <div class="texts">
+        <div><h2 data-t="reportTitle"></h2><p id="report"></p><button type="button" id="copyReport" data-t="copyText"></button></div>
+        <div><h2 data-t="captionTitle"></h2><p id="caption"></p><button type="button" id="copyCaption" data-t="copyText"></button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="sourcesTitle"></h3><ul id="sources"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script src="tool.js"></script>
+<script src="kit-text.js"></script>
+<script src="kit.js"></script>
+<script src="read.js"></script>
+<script src="calc.js"></script>
+<script src="signals.js"></script>
+<script src="figure.js"></script>
+<script src="example.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

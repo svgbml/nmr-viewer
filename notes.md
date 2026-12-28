@@ -1,0 +1,3 @@
+- Eerste versie: ruwe NMR-metingen van Bruker, JEOL en Varian en JCAMP-DX-bestanden openen.
+- Automatische fase en basislijn, pieken, integralen en koppelingen, met de hand te verbeteren.
+- Figuur als PNG of SVG, met onderschrift en tekstregel voor je verslag.
