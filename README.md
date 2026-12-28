@@ -5,6 +5,7 @@ Maakt van een ruwe NMR-meting een figuur voor je verslag: het spectrum met shift
 *English: turns raw 1D NMR data (Bruker, JEOL, Varian, JCAMP-DX) into a labelled figure, a caption and a line for your report. One offline file. The program is in Dutch and English.*
 
 <!-- screenshots:start -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Het verzonnen voorbeeld: een ¹H-spectrum met shifts, integralen en de tekstregel voor een verslag" width="1200"></picture>
 <!-- screenshots:end -->
 
 ## Gebruiken
