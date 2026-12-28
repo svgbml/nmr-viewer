@@ -79,7 +79,7 @@ test('JEOL .jdf', async () => { const d = await only([jeolFile()]); assert.deepE
 
 test('JCAMP-DX: packed numbers, axis in Hz, and what is refused', async () => {
   // The short forms of the standard. The second line starts with the last value of the first, as a check.
-  const d = await only([jcampSpec('4000A00JJ%TJ\n2000A03j\n1600E0b0@Tb1\n0b1A0A1A2A3A4', 17)]);
+  const d = await only([jcampSpec('4000A00JJ%TJ\n2000A03j\n1600A02E0b0@Tb1\n0A0A1A2A3A4', 17)]);
   assert.deepEqual([...d.spec.re], [100, 101, 102, 102, 102, 103, 102, 50, -20, 0, 0, -21, 10, 11, 12, 13, 14]);
   assert.deepEqual(d.warn, []);
   assert.equal(d.spec.left, 10);
