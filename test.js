@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const TOOL = require('./tool.js');
-for (const f of ['kit-text', 'kit', 'read', 'calc', 'signals', 'figure', 'example', 'text']) require(`./${f}.js`);
+for (const f of ['kit-text', 'kit', 'read', 'calc', 'signals', 'figure', 'example', 'text', 'molecule', 'shifts', 'predict', 'board']) require(`./${f}.js`);
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, 'utf8');
 
 const near = (a, b, d, what = '') => assert.ok(Math.abs(a - b) <= d, `${what} ${a} is not within ${d} of ${b}`);
@@ -184,6 +184,72 @@ test('resolution in the PNG', () => {
 
 // ---------- the same in every tool: keep these ----------
 
+// ---------- structures ----------
+// Atoms as 'C C O', bonds as '1-2 2=3 3#4'; places on a zigzag unless given.
+const draw = (atoms, bonds, places) => ({ atoms: atoms.split(' ').map((el, i) => ({ el, q: 0, x: places?.[i][0] ?? i * 0.87, y: places?.[i][1] ?? (i % 2) / 2 })), bonds: bonds.split(' ').map((b) => { const [, a, n, c] = /(\d+)([-=#])(\d+)/.exec(b); return { a: a - 1, b: c - 1, n: '-=#'.indexOf(n) + 1 }; }) });
+const predict = async (mol) => { const r = Predict.run(mol, await Predict.load()), of = (n) => r.rows.filter((x) => x.nucleus === n); return { r, H: of('1H'), C: of('13C') }; };
+const benzene = (extra = []) => { const mol = { atoms: [], bonds: [] }; Board.ring(mol, 6, true, { atom: -1, x: 0, y: 0 }); for (const [i, el] of extra) { mol.atoms.push({ x: mol.atoms[i].x * 2, y: mol.atoms[i].y * 2, el, q: 0 }); mol.bonds.push({ a: i, b: mol.atoms.length - 1, n: 1 }); } return mol; };
+
+test('structure: hydrogens, aromatic rings, charges and too many bonds', () => {
+  const at = (m) => Molecule.analyse(m).at;
+  assert.deepEqual(at(draw('C C O', '1-2 2-3')).map((a) => a.H), [3, 2, 1]);
+  assert.ok(at(benzene()).every((a) => a.arom && a.H === 1));
+  assert.ok(at(draw('C C C C C C', '1=2 2-3 3=4 4-5 5-6 6-1')).every((a) => !a.arom)); // cyclohexadiene
+  assert.deepEqual(at(draw('C O C C C C', '1=2 1-3 1-4 1-5 5-6')).map((a) => !!a.over), [true, false, false, false, false, false]);
+  const salt = draw('C N', '1-2'); salt.atoms[1].q = 1;
+  assert.deepEqual(at(salt).map((a) => a.H), [3, 3]);
+});
+test('structure file: written and read again, and broken files refused', () => {
+  const mol = benzene([[0, 'N'], [3, 'O']]); mol.atoms[6].q = 1;
+  const back = Molecule.parse(Board.molfile(mol, 'Invented'));
+  assert.deepEqual(back.atoms.map((a) => [a.el, a.q]), mol.atoms.map((a) => [a.el, a.q]));
+  assert.deepEqual(back.bonds, mol.bonds);
+  for (const s of ['', 'nope', Board.molfile(mol).slice(0, 300), Board.molfile(mol).replace('V2000', 'V3000')]) assert.equal(Molecule.parse(s), null);
+});
+test('drawing: a second ring on a bond gives naphthalene, whichever bond', () => {
+  for (let k = 0; k < 6; k++) {
+    const mol = benzene(); Board.ring(mol, 6, true, { bond: mol.bonds[k] });
+    const { at } = Molecule.analyse(mol);
+    assert.equal(mol.atoms.length, 10); assert.equal(mol.bonds.length, 11);
+    assert.ok(at.every((a) => a.arom && !a.over), `bond ${k}`);
+    assert.equal(at.reduce((s, a) => s + a.H, 0), 8);
+  }
+});
+test('the order in which a structure is drawn does not matter', async () => {
+  const order = [4, 0, 5, 2, 1, 3], a = draw('C C C O C C', '1-2 2=3 2-4 4-5 5-6'), b = { atoms: order.map((i) => a.atoms[i]), bonds: a.bonds.map((q) => ({ a: order.indexOf(q.b), b: order.indexOf(q.a), n: q.n })) };
+  const short = (p) => p.r.rows.map((r) => [r.nucleus, r.ppm, r.H, r.name, r.atoms.length]);
+  assert.deepEqual(short(await predict(a)), short(await predict(b)));
+});
+test('table: packing and unpacking', () => {
+  const steps = Array.from({ length: Predict.STEPS }, (_, k) => new Map([[0, -300], [127, 5], [4294967295 - k, 7990]]));
+  assert.deepEqual(Predict.unpack(Predict.pack(steps)), steps);
+});
+test('prediction: ethyl acetate, near the values in the table of Fulmer', async () => { // 1H in CDCl3: 2.05 s, 4.12 q, 1.26 t; 13C: 171.36, 60.49, 21.04, 14.19
+  const { H, C } = await predict(draw('C C O O C C', '1-2 2=3 2-4 4-5 5-6'));
+  assert.deepEqual(H.map((r) => [r.H, r.name, ...r.J]), [[2, 'q', 7], [3, 's'], [3, 't', 7]]);
+  [4.12, 2.05, 1.26].forEach((v, i) => near(H[i].ppm, v, 0.3, '1H'));
+  [171.36, 60.49, 21.04, 14.19].forEach((v, i) => near(C[i].ppm, v, 4, '13C'));
+});
+test('couplings: benzene ring, double bond on one side or across, and hydrogens that differ', async () => {
+  const para = await predict(benzene([[0, 'Cl'], [3, 'N']]));
+  assert.deepEqual(para.H.map((r) => [r.H, r.name, ...r.J]), [[2, 'd', 8], [2, 'd', 8]]);
+  assert.equal(para.r.loose.length, 1);
+  const J = async (y) => (await predict(draw('Cl C C Br', '1-2 2=3 3-4', [[-0.87, 0.5], [0, 0], [1, 0], [1.87, y]]))).H.map((r) => r.J[0]);
+  assert.deepEqual([await J(0.5), await J(-0.5)], [[10, 10], [17, 17]]);
+  const vinyl = (await predict(draw('Cl C C', '1-2 2=3'))).H;
+  assert.deepEqual(vinyl.map((r) => [r.H, r.name]).sort(), [[1, 'dd'], [2, 'm']]);
+  for (const r of vinyl) near(Predict.lines(r, 400).reduce((s, l) => s + l[1], 0), 1, 1e-9);
+});
+test('predicted spectrum: areas, names and shapes as they went in, also after moving a border', async () => {
+  const { r } = await predict(draw('C C O O C C', '1-2 2=3 2-4 4-5 5-6')), d = Predict.spectrum(r, '1H', 400, 'Invented');
+  const p = run(d, { base: false, signals: d.signals });
+  assert.deepEqual(p.r.signals.map((q) => [q.H, q.name, q.label]), [[2, 'q', 'H-5'], [3, 's', 'H-1'], [3, 't', 'H-6']]);
+  near(p.r.signals[0].area / p.r.signals[1].area, 2 / 3, 0.02);
+  assert.equal(p.r.labels.length, 8);
+  assert.equal(p.r.guessed, false);
+  assert.equal(Predict.spectrum(r, '13C', 100, 'x').signals.length, 4);
+});
+
 test('tables: separators, quotes and numbers', () => {
   assert.deepEqual(Kit.parseCsv('\uFEFFa;b\r\n"x;1";"say ""hi"""\r\n\r\n'), [['a', 'b'], ['x;1', 'say "hi"']]);
   assert.deepEqual(Kit.parseCsv('a,b\n1,\n'), [['a', 'b'], ['1', '']]);
@@ -201,13 +267,13 @@ test('Dutch and English have the same texts, and every text that is used exists'
       assert.equal(Array.isArray(T.nl[k]) && T.nl[k].length, Array.isArray(T.en[k]) && T.en[k].length, k);
     }
   }
-  const source = read('index.html') + read('app.js') + read('kit.js');
+  const source = read('index.html') + read('app.js') + read('sketch.js') + read('kit.js');
   for (const [, k] of source.matchAll(/(?:data-t="|\bt\(')(\w+)["']/g)) if (!k.endsWith('_')) assert.ok(k in TEXT.nl || k in KIT_TEXT.nl, k);
 });
 
 test('every element that the code asks for is on the page', () => {
   const html = read('index.html');
-  for (const [, id] of (read('app.js') + read('kit.js')).matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+  for (const [, id] of (read('app.js') + read('sketch.js') + read('kit.js')).matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(html.includes(`id="${id}"`), id);
 });
 
 test('the build is one file that loads nothing from elsewhere', () => {

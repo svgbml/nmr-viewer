@@ -13,6 +13,7 @@
   <div class="north"><h1 data-t="app"></h1>
     <label class="open"><span data-t="openFolder"></span><input type="file" id="folder" webkitdirectory multiple></label>
     <label class="open"><span data-t="openFiles"></span><input type="file" id="files" multiple></label>
+    <button type="button" id="sketchToggle" aria-controls="sketch" data-t="sketchToggle"></button>
   </div>
   <div class="south">
     <label class="theme"><span class="sr" data-t="theme"></span><select id="theme"></select></label>
@@ -32,8 +33,37 @@
     <svg id="decay" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true"><path id="decayLine"/></svg>
     <h2 data-t="startTitle"></h2>
     <p data-t="startText"></p>
-    <div class="row"><button type="button" id="example" class="act" data-t="example"></button><button type="button" id="example2" data-t="example2"></button><span class="dim" data-t="privacy"></span></div>
+    <div class="row"><button type="button" id="example" class="act" data-t="example"></button><button type="button" id="example2" data-t="example2"></button><button type="button" id="sketchStart" data-t="sketchToggle"></button><span class="dim" data-t="privacy"></span></div>
     <h3 data-t="filesTitle"></h3><ul id="kinds"></ul>
+  </section>
+  <section id="sketch" hidden aria-labelledby="sketchTitle">
+    <div class="bar"><h2 id="sketchTitle" data-t="sketchTitle"></h2><button type="button" id="sketchClose" data-t="sketchClose"></button></div>
+    <div id="desk">
+      <div>
+        <div id="boardTools" role="group" data-label="boardTools"></div>
+        <svg id="board" tabindex="0" role="img"></svg>
+        <p id="boardHint" class="dim"></p>
+        <div class="bar">
+          <button type="button" id="undo" data-t="undo"></button><button type="button" id="wipe" data-t="wipe"></button><button type="button" id="molExample" data-t="molExample"></button>
+          <label class="open file"><span data-t="molOpen"></span><input type="file" id="molFile" accept=".mol,.sdf,.sd"></label>
+          <button type="button" id="molSave" data-t="molSave"></button><button type="button" id="molPicture" data-t="molPicture"></button>
+          <label class="check"><input id="atomNumbers" type="checkbox" checked><span data-t="atomNumbers"></span></label>
+        </div>
+      </div>
+      <div>
+        <div class="bar">
+          <label class="short"><span data-t="molName"></span><input id="molName" type="text" maxlength="80"></label>
+          <label class="short"><span data-t="predMHz"></span><input id="predMHz" type="text" inputmode="decimal" value="400"></label>
+          <button type="button" id="putH" class="act" data-t="putH"></button><button type="button" id="putC" class="act" data-t="putC"></button>
+        </div>
+        <ul id="boardNotes"></ul>
+        <div id="predicted" hidden>
+          <h3>¹H</h3><div class="scroll"><table><thead><tr><th data-t="col_atoms"></th><th class="n" data-t="col_ppm"></th><th class="n" data-t="col_error"></th><th class="n" data-t="col_H"></th><th data-t="col_mult"></th><th class="n" data-t="col_J"></th><th class="n" data-t="col_reach"></th></tr></thead><tbody id="predH"></tbody></table></div>
+          <h3>¹³C</h3><div class="scroll"><table><thead><tr><th data-t="col_atoms"></th><th class="n" data-t="col_ppm"></th><th class="n" data-t="col_error"></th><th data-t="col_carbon"></th><th class="n" data-t="col_H"></th><th class="n" data-t="col_reach"></th></tr></thead><tbody id="predC"></tbody></table></div>
+          <p class="dim" data-t="predictedFoot"></p>
+        </div>
+      </div>
+    </div>
   </section>
   <section id="work" hidden>
     <form id="settings">
@@ -44,7 +74,7 @@
         <div class="two" id="fidBox"><label><span data-t="lb"></span><input id="lb" type="text" inputmode="decimal"></label><label class="check"><input id="mirror" type="checkbox"><span data-t="mirror"></span></label></div>
         <div class="two" id="mhzBox"><label><span data-t="mhz"></span><input id="mhz" type="text" inputmode="decimal"></label><label><span data-t="nucleus"></span><select id="nucleus"></select></label></div>
       </fieldset>
-      <fieldset><legend data-t="phaseTitle"></legend>
+      <fieldset id="phaseSet"><legend data-t="phaseTitle"></legend>
         <div id="phaseBox">
           <label class="slide"><span data-t="p0"></span><input id="p0" type="range" min="-180" max="180" step="0.5"><output id="p0Out"></output></label>
           <label class="slide"><span data-t="p1"></span><input id="p1" type="range" min="-1000" max="1000" step="1"><output id="p1Out"></output></label>
@@ -137,6 +167,11 @@
 <script src="figure.js"></script>
 <script src="example.js"></script>
 <script src="text.js"></script>
+<script src="molecule.js"></script>
+<script src="shifts.js"></script>
+<script src="predict.js"></script>
+<script src="board.js"></script>
+<script src="sketch.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

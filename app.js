@@ -13,6 +13,7 @@ function put(found, refused) {
     if (items.length >= MAX) { messages.push(() => t('tooMany', { max: MAX })); break; }
     const free = COLOURS.find((c) => !items.some((i) => i.colour === c)) ?? COLOURS[0];
     const it = { id: nextId++, d, set: Signals.settings(d), cache: {}, name: d.name || t('spectrum'), colour: free, shown: !items.length || (items.filter((i) => i.shown).length < 3 && items.some((i) => i.shown && i.d.nucleus === d.nucleus)) };
+    if (d.signals) Object.assign(it.set, { base: false, signals: d.signals.map((q) => ({ ...q })) }); // predicted
     items.push(it); n++;
     for (const w of new Set(d.warn)) messages.push(() => t(w, { name: it.name }));
     if (d.invented) messages.push(() => t('noteInvented'));
@@ -26,6 +27,13 @@ function put(found, refused) {
 async function open(list) { // [{ path, read }]
   messages = []; said = ['busy', {}]; $('status').textContent = t('busy');
   await new Promise((done) => setTimeout(done, 30)); // lets the browser show the message
+  const drawings = list.filter((f) => /\.(mol|sdf|sd)$/i.test(f.path) && !f.path.includes('/'));
+  if (drawings.length) {
+    const f = drawings[0], why = Sketch.open(new TextDecoder().decode(await f.read()), f.path.replace(/\.\w+$/, ''));
+    list = list.filter((x) => !drawings.includes(x));
+    if (why) messages.push(() => t('refused', { name: f.path, why: t(why) }));
+    if (!list.length) { said = null; render(); return; }
+  }
   try {
     const single = list.length <= 50, use = list.filter((f) => single || Read.wanted(f.path)); // in a large folder only what belongs to a measurement
     const input = [];
@@ -107,7 +115,7 @@ function prepare() {
     y: i.s.y, left: i.s.left + shiftOf(i), step: i.s.step, top: i.r.top, name: i.name, colour: i.colour,
     peaks: i.r.labels.map((p) => ({ ppm: p.ppm + shiftOf(i), height: p.height, s: plain(p.ppm + shiftOf(i), digits) })),
     signals: i.r.signals.map((q) => ({ a: q.a + shiftOf(i), b: q.b + shiftOf(i), area: Math.abs(q.area), H: q.H !== null && q.H >= 0.05 ? q.H : null, label: q.label })),
-  })), { w: opt.w, h: opt.h, font: opt.font, line: opt.line, from, to, zoom: zoomOf(), labels: opt.labels, integrals: opt.integrals && counts, curves: opt.curves, names: opt.names ?? !single, single, hDigits: 2, comma: lang === 'nl', xLabel: t('xLabel'), accent: '#b8322a', measure });
+  })), { w: opt.w, h: opt.h, font: opt.font, line: opt.line, from, to, zoom: zoomOf(), labels: opt.labels, integrals: opt.integrals && counts, curves: opt.curves, names: opt.names ?? (!single || !!active.d.predicted), single, hDigits: 2, comma: lang === 'nl', xLabel: t('xLabel'), accent: '#b8322a', measure });
   return { rows, from, to, fig, counts };
 }
 function caption(r) {
@@ -116,6 +124,7 @@ function caption(r) {
   if (r.rows.length === 1) out.push(t('cap', { nucleus, name: r.rows[0].name, what }));
   else { const names = r.rows.map((i) => i.name), last = names.pop(); out.push(t('capMore', { nucleus, name: `${names.join(', ')} ${t('and')} ${last}` })); }
   for (const i of r.rows) {
+    if (i.d.predicted) { out.push((r.rows.length > 1 ? `${i.name}: ` : '') + t('cap_predicted')); continue; }
     const p = [], ph = i.set.phase[i.set.source];
     p.push(i.set.source === 'fid' ? t('cap_fid', { lb: num(i.set.lb), phase: t(ph.auto ? 'phase_auto' : 'phase_hand') }) : t('cap_spec'));
     if (i.set.base && !i.s.problems.includes('noteBase')) p.push(t('cap_base'));
@@ -131,14 +140,15 @@ const options = (id, keys, prefix, value) => { $(id).replaceChildren(...keys.map
 const setField = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
 function render() { // called at the start, after a change of language and after opening
   const any = items.length > 0;
-  $('start').hidden = any;
+  $('start').hidden = any || !$('sketch').hidden;
   $('work').hidden = !any;
-  $('clear').disabled = !any && !messages.length;
+  $('clear').disabled = !any && !messages.length && !Sketch.used;
   document.querySelectorAll('[data-label]').forEach((e) => { e.ariaLabel = t(e.dataset.label); });
   $('fid').ariaLabel = t('fidAlt');
   $('kinds').replaceChildren(...TEXT[lang].kinds.map((x) => el('li', {}, x)));
   $('sources').replaceChildren(...TEXT[lang].sources.map((x) => { const [, a, u] = /^(.*, )(\S+)$/.exec(x); return el('li', {}, a, el('a', { href: u, target: '_blank', rel: 'noreferrer' }, u.replace('https://', ''))); }));
   $('status').textContent = [said ? t(...said) : '', ...(any ? [] : messages.map((m) => m()))].filter(Boolean).join(' ');
+  Sketch.screen();
   if (!any) return;
   for (const i of items) if (!i.r) compute(i);
   renderList();
@@ -172,7 +182,7 @@ function draw() {
     if (i.shown && i.d.nucleus !== active.d.nucleus) notes.push(el('li', {}, t('noteNucleus', { name: i.name })));
     for (const p of i.s.problems) notes.push(el('li', {}, t(p, { name: i.name })));
   }
-  const at = Signals.findSolvent(active.d, active.set, active.s), off = at && at.at + active.set.shift - at.expected;
+  const at = active.d.predicted ? null : Signals.findSolvent(active.d, active.set, active.s), off = at && at.at + active.set.shift - at.expected;
   if (at && Math.abs(off) > (active.d.nucleus === '1H' ? 0.02 : 0.15)) notes.push(el('li', {}, t('noteSolvent', { name: active.name, solvent: Signals.solventText(active.set.solvent), at: plain(at.at + active.set.shift, 2), expected: plain(at.expected, 2) }),
     el('button', { type: 'button', onclick: () => shiftTo(at.expected - at.at) }, t('solventYes', { expected: plain(at.expected, 2) }))));
   if (!r) notes.push(el('li', {}, t('noteEmpty')));
@@ -192,20 +202,20 @@ function shiftTo(shift) { active.set.shift = Number(shift.toFixed(4)); opt.from 
 
 function controls() {
   const { d, set, s, r } = active, fid = set.source === 'fid';
-  options('source', ['fid', 'spec'].filter((k) => d[k]), 'source_', set.source);
+  options('source', d.predicted ? ['pred'] : ['fid', 'spec'].filter((k) => d[k]), 'source_', d.predicted ? 'pred' : set.source);
   $('source').disabled = !(d.fid && d.spec);
   $('fidBox').hidden = !fid; $('fid').hidden = !fid;
   $('mhzBox').hidden = !d.needsMHz;
   $('nucleus').replaceChildren(...['', '1H', '13C', '19F', '31P', '15N', '11B', '29Si'].map((n) => el('option', { value: n }, n ? Signals.nucleusText(n) : '?'))); $('nucleus').value = d.nucleus;
   setField('mhz', num(d.obs, 3)); setField('lb', num(set.lb, 2)); $('mirror').checked = set.mirror;
   if (fid) drawFid();
-  $('phaseBox').hidden = !s.hasImaginary; $('phaseNone').hidden = s.hasImaginary;
+  $('phaseBox').hidden = !s.hasImaginary; $('phaseNone').hidden = s.hasImaginary; $('phaseSet').hidden = !!d.predicted;
   for (const k of ['p0', 'p1']) { $(k).value = s.phase[k]; $(`${k}Out`).textContent = `${num(s.phase[k], 1)}°`; }
   $('base').checked = set.base;
   $('solvent').replaceChildren(el('option', { value: '' }, t('noSolvent')), ...Object.keys(Calc.SOLVENTS).map((k) => el('option', { value: k }, Signals.solventText(k)))); $('solvent').value = set.solvent;
   $('refNow').textContent = set.shift ? t('refNow', { v: plain(set.shift, 3) }) : ''; $('refReset').disabled = !set.shift;
   $('least').value = set.least; $('leastOut').textContent = `${num(r.least * 100, r.least < 0.01 ? 2 : 1)}%`;
-  $('labels').checked = opt.labels; $('integrals').checked = opt.integrals; $('curves').checked = opt.curves; $('curves').disabled = !opt.integrals; $('negative').checked = r.negative; $('names').checked = opt.names ?? (shown?.rows.length > 1);
+  $('labels').checked = opt.labels; $('integrals').checked = opt.integrals; $('curves').checked = opt.curves; $('curves').disabled = !opt.integrals; $('negative').checked = r.negative; $('names').checked = opt.names ?? (shown?.rows.length > 1 || !!active.d.predicted);
   $('digits').value = digitsFor();
   options('size', ['page', 'half', 'slide', 'own'], 'size_', opt.size);
   for (const id of ['w', 'h', 'font', 'line']) setField(id, num(opt[id]));
@@ -229,7 +239,7 @@ function drawFid() {
 }
 
 // ---------- signals ----------
-const own = () => (active.set.signals ??= active.r.signals.map(({ id, a, b, label, mult, kind }) => ({ id, a, b, label, mult, kind }))); // from now on the borders stay as they are
+const own = () => (active.set.signals ??= active.r.signals.map(({ id, a, b, label, mult, kind, fixed }) => ({ id, a, b, label, mult, kind, fixed }))); // from now on the borders stay as they are
 function edit(id, change_) { const q = own().find((x) => x.id === id); if (q) change_(q); change('signals'); }
 function addSignal(a, b) { // in ppm as shown
   [a, b] = [Math.max(a, b), Math.min(a, b)].map((v) => v - active.set.shift);
@@ -243,7 +253,7 @@ function table() {
     $('signalBox').classList.toggle('nocount', !counts);
     $('rows').replaceChildren(...r.signals.map((q) => {
       const v = { ppm: plain(q.center + set.shift, k) }, cell = (e, c = '') => el('td', { className: c }, e);
-      const H = el('input', { type: 'text', className: 'count', inputMode: 'decimal', ariaLabel: t('hFor', v), value: q.H === null ? '' : plain(q.H, 2), disabled: q.kind !== 'signal', onchange: () => { const n = Kit.number(H.value.replace('−', '-')); if (n > 0) { own(); set.unit = { id: q.id, H: n }; H.blur(); change('signals'); } else H.setAttribute('aria-invalid', 'true'); } });
+      const H = el('input', { type: 'text', className: 'count', inputMode: 'decimal', ariaLabel: t('hFor', v), value: q.H === null ? '' : plain(q.H, 2), disabled: q.kind !== 'signal' || !!d.predicted, onchange: () => { const n = Kit.number(H.value.replace('−', '-')); if (n > 0) { own(); set.unit = { id: q.id, H: n }; H.blur(); change('signals'); } else H.setAttribute('aria-invalid', 'true'); } });
       const shapes = [...new Set([q.found, 's', 'br s', 'd', 't', 'q', 'quint', 'sext', 'sept', 'dd', 'dt', 'td', 'ddd', 'm'])];
       const mult = el('select', { ariaLabel: t('multFor', v), onchange: () => { const m = mult.value; mult.blur(); edit(q.id, (x) => { x.mult = m === q.found ? null : m; }); } }, ...shapes.map((s) => el('option', { value: s }, s)));
       mult.value = q.name;
@@ -254,10 +264,10 @@ function table() {
       return el('tr', { className: q.kind === 'signal' ? '' : 'other' }, cell(v.ppm, 'n'), cell(`${plain(q.a + set.shift, k)} – ${plain(q.b + set.shift, k)}`, 'n'), cell(H, 'countCol'), cell(mult, 'countCol'), cell(q.J.map((j) => plain(j, 1)).join(lang === 'nl' ? '; ' : ', '), 'n countCol'), cell(label), cell(kind), cell(gone));
     }));
   }
-  $('reset').disabled = !set.signals && !set.added.length && !set.removed.length && !set.unit;
-  $('report').textContent = Signals.report(d, set, r, lang === 'nl');
+  $('reset').disabled = (!set.signals || !!d.predicted) && !set.added.length && !set.removed.length && !set.unit;
+  $('report').textContent = (d.predicted ? `${t('reportPredicted')} ` : '') + Signals.report(d, set, r, lang === 'nl');
 }
-$('reset').onclick = () => { Object.assign(active.set, { signals: null, added: [], removed: [], unit: null }); change('signals'); };
+$('reset').onclick = () => { Object.assign(active.set, { signals: active.d.signals?.map((q) => ({ ...q })) ?? null, added: [], removed: [], unit: null }); change('signals'); };
 $('addSignal').onclick = () => {
   const v = ['addFrom', 'addTo'].map((id) => ppmOf(id));
   if (v.includes(null) || v[0] === v[1]) return;

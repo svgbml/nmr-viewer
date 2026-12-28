@@ -80,19 +80,21 @@ const Signals = (() => {
       q.area = Calc.sum(s.y, a, b) * s.step;
       const high = Math.max(0, ...q.lines.map((p) => Math.abs(p.height))), main = q.lines.filter((p) => Math.abs(p.height) > 0.06 * high);
       const m = counts(d) ? Calc.multiplicity(q.lines, s.hz) : { name: 's', J: [] };
+      if (q.fixed) Object.assign(m, { name: q.fixed.name, J: q.fixed.J }); // predicted: known, not measured from the lines
       q.found = m.name;
       q.name = q.mult ?? m.name;
       q.J = q.name === m.name ? m.J : [];
       q.center = main.length ? (q.name === 'm' ? (main[0].ppm + main.at(-1).ppm) / 2 : middle(main)) : (q.a + q.b) / 2;
       q.edges = main.length ? [main[0].ppm, main.at(-1).ppm] : [q.a, q.b];
       q.empty = !main.length;
+      if (q.fixed) q.center = q.fixed.ppm;
       q.H = null;
     }
     let unit = null, guessed = false;
     if (counts(d)) {
       const real = list.filter((q) => q.kind === 'signal' && q.area > 0), chosen = set.unit && real.find((q) => q.id === set.unit.id);
-      if (chosen) unit = chosen.area / set.unit.H; else { unit = Calc.oneH(real.map((q) => q.area)); guessed = true; }
-      if (unit) for (const q of list) if (q.kind === 'signal') q.H = q.area / unit;
+      if (chosen) unit = chosen.area / set.unit.H; else { unit = Calc.oneH(real.map((q) => q.area)); guessed = !d.predicted; }
+      if (unit) for (const q of list) if (q.kind === 'signal') q.H = q.fixed ? q.fixed.H : q.area / unit;
     }
     // The highest point that is not solvent sets the height of the figure.
     let top = 0;
