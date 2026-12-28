@@ -6,6 +6,8 @@ Maakt van een ruwe NMR-meting een figuur voor je verslag: het spectrum met shift
 
 <!-- screenshots:start -->
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Het verzonnen voorbeeld: een ¹H-spectrum met shifts, integralen en de tekstregel voor een verslag" width="1200"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/structure-dark.png"><img src="docs/screenshots/structure.png" alt="Het tekenbord met benzocaïne, de voorspelde signalen en het voorspelde spectrum onder het verzonnen voorbeeld" width="1200"></picture>
 <!-- screenshots:end -->
 
 ## Gebruiken
