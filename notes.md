@@ -1,3 +1,1 @@
-- Nieuw: teken een structuur (of open een .mol-bestand) en zie het voorspelde ¹H- en ¹³C-spectrum, ook onder je eigen meting.
-- Bij elke voorspelde shift staat hoeveel hij ernaast kan zitten.
-- Het programma is nu open source (MIT-licentie). De tabel met shifts komt uit nmrshiftdb2 en houdt de licentie van nmrshiftdb2.
+- Onder Help staat een knop om een probleem of idee te melden. Je ziet de tekst voordat je iets verstuurt.
